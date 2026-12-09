@@ -49,27 +49,32 @@ def load_case(case: dict) -> dict:
 
 def check_order_is_semantic(data: dict) -> None:
     # Order is load-bearing: reordering the array must fork the digest.
-    assert digest(data["input_a"]) != digest(data["input_b"])
+    if digest(data["input_a"]) == digest(data["input_b"]):
+        raise AssertionError("reordering a load-bearing array did not fork the digest")
 
 
 def check_set_normalized(data: dict) -> None:
     field = data["field"]
     a, b = dict(data["input_a"]), dict(data["input_b"])
     # Without normalization the two input orders would already fork...
-    assert digest(a) != digest(b)
+    if digest(a) == digest(b):
+        raise AssertionError("unordered set inputs already collapse before normalization")
     # ...and sorting the set before building the object collapses them to one.
     a[field] = sorted(a[field])
     b[field] = sorted(b[field])
-    assert digest(a) == digest(b)
+    if digest(a) != digest(b):
+        raise AssertionError("sorting the set did not collapse the two digests")
 
 
 def check_string_join_collision(data: dict) -> None:
     field, sep = data["field"], data["separator"]
     x, y = data["list_x"], data["list_y"]
     # The join collides two distinct lists into identical bytes...
-    assert sep.join(x) == sep.join(y)
+    if sep.join(x) != sep.join(y):
+        raise AssertionError("fixture no longer collides under string join")
     # ...while the array form keeps them distinct under canonicalization.
-    assert digest({field: x}) != digest({field: y})
+    if digest({field: x}) == digest({field: y}):
+        raise AssertionError("array form did not keep the two lists distinct")
 
 
 def check_scope_separator_rejection(data: dict) -> None:
@@ -95,10 +100,12 @@ CHECKS = {
 
 def main() -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["schema"] == "multivalue-canonicalization/v1"
+    if manifest["schema"] != "multivalue-canonicalization/v1":
+        raise AssertionError("unexpected manifest schema: %r" % manifest["schema"])
 
     cases = manifest["cases"]
-    assert cases, "manifest must declare at least one case"
+    if not cases:
+        raise AssertionError("manifest must declare at least one case")
 
     for case in cases:
         check = CHECKS[case["expect"]]
