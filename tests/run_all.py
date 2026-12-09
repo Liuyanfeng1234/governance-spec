@@ -8,6 +8,7 @@ This runner adds no CI; it is a local convenience over the two validators.
 from __future__ import annotations
 
 import argparse
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -27,10 +28,10 @@ def main(argv=None) -> int:
         help="seconds allowed per validator (default: 120)",
     )
     args = parser.parse_args(argv)
-    if args.timeout <= 0:
-        parser.error("--timeout must be greater than 0")
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be a finite number greater than 0")
 
-    scripts = sorted(Path(args.dir).glob("validate_*.py"))
+    scripts = sorted(p for p in Path(args.dir).glob("validate_*.py") if p.is_file())
     if not scripts:
         print("no validate_*.py found in %s" % args.dir)
         return 2
