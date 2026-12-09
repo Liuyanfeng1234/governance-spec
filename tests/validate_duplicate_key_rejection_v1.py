@@ -34,13 +34,18 @@ def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 def main() -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["schema"] == "duplicate-key-rejection/v1"
+    if manifest["schema"] != "duplicate-key-rejection/v1":
+        raise AssertionError("unexpected manifest schema: %r" % manifest["schema"])
 
     cases = manifest["cases"]
-    assert cases, "manifest must declare at least one duplicate-key case"
+    if not cases:
+        raise AssertionError("manifest must declare at least one duplicate-key case")
 
     for case in cases:
-        assert case["expect"] == "reject-before-canonicalization"
+        if case["expect"] != "reject-before-canonicalization":
+            raise AssertionError(
+                "%s: unexpected expectation %r" % (case["id"], case["expect"])
+            )
         source = (FIXTURE_DIR / case["file"]).read_text(encoding="utf-8")
         try:
             json.loads(source, object_pairs_hook=reject_duplicate_keys)
