@@ -44,6 +44,12 @@
       "file": "cases/escaped_solidus_duplicate.json",
       "expect": "reject-before-canonicalization",
       "reason": "Escaped and unescaped solidus property names decode to the same string."
+    },
+    {
+      "id": "surrogate_pair_duplicate",
+      "file": "cases/surrogate_pair_duplicate.json",
+      "expect": "reject-before-canonicalization",
+      "reason": "A surrogate-pair escape and a literal astral character decode to the same property name."
     }
   ]
 }
