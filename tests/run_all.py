@@ -20,7 +20,15 @@ def main(argv=None) -> int:
         default=str(Path(__file__).resolve().parent),
         help="directory containing validate_*.py (default: this tests/ dir)",
     )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=120.0,
+        help="seconds allowed per validator (default: 120)",
+    )
     args = parser.parse_args(argv)
+    if args.timeout <= 0:
+        parser.error("--timeout must be greater than 0")
 
     scripts = sorted(Path(args.dir).glob("validate_*.py"))
     if not scripts:
@@ -30,7 +38,12 @@ def main(argv=None) -> int:
     failed = 0
     for script in scripts:
         print("== %s" % script.name)
-        result = subprocess.run([sys.executable, str(script)])
+        try:
+            result = subprocess.run([sys.executable, str(script)], timeout=args.timeout)
+        except subprocess.TimeoutExpired:
+            print("TIMEOUT %s after %.1fs" % (script.name, args.timeout))
+            failed += 1
+            continue
         if result.returncode != 0:
             failed += 1
 
